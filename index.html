@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Replacement Leave</title>
+<style>
+  :root {
+    --bg: #F7F6F3;
+    --surface: #FFFFFF;
+    --border: rgba(0,0,0,0.10);
+    --border-strong: rgba(0,0,0,0.18);
+    --text: #1A1A1A;
+    --text-muted: #888;
+    --text-hint: #BBB;
+    --accent: #1A1A1A;
+    --green-bg: #EAF3DE;
+    --green-text: #3B6D11;
+    --amber-bg: #FAEEDA;
+    --amber-text: #854F0B;
+    --red-bg: #FCEBEB;
+    --red-text: #A32D2D;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --font: 'SF Pro Text', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding-bottom: 40px;
+  }
+
+  .header {
+    background: var(--surface);
+    border-bottom: 0.5px solid var(--border);
+    padding: 16px 20px 14px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .header h1 { font-size: 17px; font-weight: 600; letter-spacing: -0.3px; }
+  .header-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+  .summary {
+    display: flex; gap: 8px;
+    padding: 14px 20px 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .summary::-webkit-scrollbar { display: none; }
+  .pill {
+    flex-shrink: 0;
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: 99px;
+    padding: 6px 14px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .pill-num { font-size: 15px; font-weight: 600; }
+  .pill-label { font-size: 12px; color: var(--text-muted); }
+  .pill.green .pill-num { color: var(--green-text); }
+  .pill.amber .pill-num { color: var(--amber-text); }
+
+  .add-card {
+    margin: 14px 16px 0;
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+  }
+  .add-card h2 { font-size: 13px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px; }
+  .field { margin-bottom: 10px; }
+  .field label { font-size: 12px; color: var(--text-muted); display: block; margin-bottom: 4px; }
+  .field input {
+    width: 100%;
+    height: 40px;
+    padding: 0 12px;
+    border: 0.5px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    appearance: none;
+    -webkit-appearance: none;
+  }
+  .field input:focus { outline: none; border-color: var(--accent); }
+  .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .btn-add {
+    width: 100%;
+    height: 42px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-size: 15px;
+    font-weight: 500;
+    font-family: var(--font);
+    cursor: pointer;
+    margin-top: 4px;
+    letter-spacing: -0.2px;
+    transition: opacity 0.15s;
+  }
+  .btn-add:active { opacity: 0.75; }
+  .btn-add:disabled { opacity: 0.4; }
+
+  .section-title {
+    font-size: 12px; font-weight: 600; color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: 0.5px;
+    padding: 18px 20px 8px;
+  }
+  .records { padding: 0 16px; display: flex; flex-direction: column; gap: 8px; }
+
+  .record-card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+  }
+  .record-card.taken { opacity: 0.6; }
+
+  .record-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .record-event { font-size: 15px; font-weight: 500; line-height: 1.3; flex: 1; }
+  .record-date { font-size: 12px; color: var(--text-muted); margin-top: 3px; }
+
+  .status-badge {
+    flex-shrink: 0;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 3px 10px;
+    border-radius: 99px;
+    margin-top: 2px;
+  }
+  .status-badge.taken { background: var(--green-bg); color: var(--green-text); }
+  .status-badge.pending { background: var(--amber-bg); color: var(--amber-text); }
+
+  .record-bottom { margin-top: 12px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .toggle-row { display: flex; align-items: center; gap: 8px; }
+
+  .toggle { position: relative; width: 44px; height: 26px; flex-shrink: 0; }
+  .toggle input { opacity: 0; width: 0; height: 0; }
+  .slider {
+    position: absolute; inset: 0;
+    background: #D1D1D6;
+    border-radius: 99px;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .slider::before {
+    content: '';
+    position: absolute;
+    width: 22px; height: 22px;
+    left: 2px; top: 2px;
+    background: white;
+    border-radius: 50%;
+    transition: transform 0.2s;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+  }
+  input:checked + .slider { background: #34C759; }
+  input:checked + .slider::before { transform: translateX(18px); }
+
+  .leave-date-field { flex: 1; min-width: 130px; }
+  .leave-date-field input {
+    width: 100%;
+    height: 34px;
+    padding: 0 10px;
+    border: 0.5px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    appearance: none;
+    -webkit-appearance: none;
+  }
+  .leave-date-field input:disabled { opacity: 0.35; }
+  .leave-date-field input:focus { outline: none; border-color: var(--accent); }
+
+  .btn-delete {
+    background: none;
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    width: 34px; height: 34px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    color: var(--text-muted);
+    font-size: 16px;
+    flex-shrink: 0;
+    transition: background 0.15s;
+  }
+  .btn-delete:active { background: var(--red-bg); color: var(--red-text); border-color: transparent; }
+
+  .loader { text-align: center; padding: 40px 20px; color: var(--text-muted); font-size: 14px; }
+  .empty-state { text-align: center; padding: 36px 20px; color: var(--text-hint); font-size: 14px; line-height: 1.6; }
+
+  .toast {
+    position: fixed;
+    bottom: 24px; left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: rgba(30,30,30,0.92);
+    color: white;
+    font-size: 13px;
+    padding: 10px 18px;
+    border-radius: 99px;
+    transition: transform 0.25s ease;
+    z-index: 999;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Replacement Leave</h1>
+  <div class="header-sub" id="last-updated">Loading...</div>
+</div>
+
+<div class="summary">
+  <div class="pill"><span class="pill-num" id="s-total">-</span><span class="pill-label">Total</span></div>
+  <div class="pill green"><span class="pill-num" id="s-taken">-</span><span class="pill-label">Taken</span></div>
+  <div class="pill amber"><span class="pill-num" id="s-pending">-</span><span class="pill-label">Pending</span></div>
+</div>
+
+<div class="add-card">
+  <h2>Add Record</h2>
+  <div class="row-2">
+    <div class="field">
+      <label>Event Date</label>
+      <input type="date" id="inp-event-date" />
+    </div>
+    <div class="field">
+      <label>Leave Date (optional)</label>
+      <input type="date" id="inp-leave-date" />
+    </div>
+  </div>
+  <div class="field">
+    <label>Event Name</label>
+    <input type="text" id="inp-event" placeholder="e.g. Medical Conference KL" />
+  </div>
+  <button class="btn-add" id="btn-add" onclick="addRecord()">Add Record</button>
+</div>
+
+<div class="section-title">Records</div>
+<div class="records" id="records-list">
+  <div class="loader">Loading records...</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const API = 'https://script.google.com/macros/s/AKfycbyjl76yn3eaP8kWB3KEO8Lv10V3Qaq0y385Fp_TXNaK3LTyZBfFFrhtEbbdTflNuqws/exec';
+  let records = [];
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  function updateSummary() {
+    const taken = records.filter(r => r.taken).length;
+    document.getElementById('s-total').textContent = records.length;
+    document.getElementById('s-taken').textContent = taken;
+    document.getElementById('s-pending').textContent = records.length - taken;
+    const now = new Date();
+    document.getElementById('last-updated').textContent =
+      now.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + ' · ' +
+      now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  }
+
+  function fmtDate(d) {
+    if (!d) return '';
+    const dt = new Date(d + 'T00:00:00');
+    return dt.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+
+  async function apiFetch(params) {
+    const url = new URL(API);
+    Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, v));
+    const res = await fetch(url.toString(), { redirect: 'follow' });
+    return res.json();
+  }
+
+  function renderRecords() {
+    const list = document.getElementById('records-list');
+    if (records.length === 0) {
+      list.innerHTML = '<div class="empty-state">No records yet.<br>Add your first event above.</div>';
+      updateSummary();
+      return;
+    }
+    list.innerHTML = records.map(r => `
+      <div class="record-card ${r.taken ? 'taken' : ''}" id="card-${r.id}">
+        <div class="record-top">
+          <div>
+            <div class="record-event">${r.event}</div>
+            <div class="record-date">${fmtDate(r.eventDate)}</div>
+          </div>
+          <span class="status-badge ${r.taken ? 'taken' : 'pending'}">${r.taken ? 'Taken' : 'Pending'}</span>
+        </div>
+        <div class="record-bottom">
+          <div class="toggle-row">
+            <label class="toggle">
+              <input type="checkbox" ${r.taken ? 'checked' : ''} onchange="toggleTaken('${r.id}', this.checked)" />
+              <span class="slider"></span>
+            </label>
+            <span style="font-size:13px; color:var(--text-muted)">Leave taken</span>
+          </div>
+          <div class="leave-date-field">
+            <input type="date" value="${r.leaveDate || ''}" ${!r.taken ? 'disabled' : ''}
+              onchange="updateLeaveDate('${r.id}', this.value)" />
+          </div>
+          <button class="btn-delete" onclick="deleteRecord('${r.id}')" aria-label="Delete">✕</button>
+        </div>
+      </div>
+    `).join('');
+    updateSummary();
+  }
+
+  async function loadRecords() {
+    try {
+      const data = await apiFetch({ action: 'getRecords' });
+      records = data;
+      renderRecords();
+    } catch(e) {
+      document.getElementById('records-list').innerHTML =
+        '<div class="empty-state">Failed to load. Please refresh.</div>';
+    }
+  }
+
+  async function addRecord() {
+    const eventDate = document.getElementById('inp-event-date').value;
+    const event = document.getElementById('inp-event').value.trim();
+    const leaveDate = document.getElementById('inp-leave-date').value;
+    if (!eventDate || !event) { showToast('Fill in event date and name'); return; }
+
+    const btn = document.getElementById('btn-add');
+    btn.disabled = true;
+    btn.textContent = 'Adding...';
+
+    try {
+      await apiFetch({ action: 'addRecord', eventDate, event, taken: !!leaveDate, leaveDate });
+      document.getElementById('inp-event-date').value = '';
+      document.getElementById('inp-event').value = '';
+      document.getElementById('inp-leave-date').value = '';
+      showToast('Record added');
+      loadRecords();
+    } catch(e) {
+      showToast('Failed to add. Try again.');
+    }
+    btn.disabled = false;
+    btn.textContent = 'Add Record';
+  }
+
+  async function toggleTaken(id, checked) {
+    const r = records.find(x => x.id === id);
+    if (!r) return;
+    try {
+      await apiFetch({ action: 'updateRecord', id, taken: checked, leaveDate: checked ? r.leaveDate : '' });
+      showToast(checked ? 'Marked as taken' : 'Marked as pending');
+      loadRecords();
+    } catch(e) { showToast('Failed to update.'); }
+  }
+
+  async function updateLeaveDate(id, date) {
+    const r = records.find(x => x.id === id);
+    if (!r) return;
+    try {
+      await apiFetch({ action: 'updateRecord', id, taken: r.taken, leaveDate: date });
+      showToast('Leave date updated');
+      loadRecords();
+    } catch(e) { showToast('Failed to update.'); }
+  }
+
+  async function deleteRecord(id) {
+    if (!confirm('Delete this record?')) return;
+    try {
+      await apiFetch({ action: 'deleteRecord', id });
+      showToast('Deleted');
+      loadRecords();
+    } catch(e) { showToast('Failed to delete.'); }
+  }
+
+  loadRecords();
+</script>
+</body>
+</html>
